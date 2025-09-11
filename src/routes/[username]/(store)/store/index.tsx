@@ -34,6 +34,16 @@ interface ShopResponse {
 
 export const useShopLoader = routeLoader$(async ({cookie}) => {
     try {
+        // const getDotory = await axios.put(`http://localhost:8000/api/store?dotory_num=100`, {
+        //     headers: {
+        //         Authorization: `Bearer ${cookie.get("access_token")?.value}`,
+        //     },
+        // // });
+        // const dotory = await axios.get(`http://localhost:8000/api/store`, {
+        //     headers: {
+        //         Authorization: `Bearer ${cookie.get("access_token")?.value}`,
+        //     },
+        // });
         const res = await axios.get(`http://localhost:8000/api/room/catalog`, {
             headers: {
                 Authorization: `Bearer ${cookie.get("access_token")?.value}`,
@@ -51,14 +61,15 @@ export const useShopLoader = routeLoader$(async ({cookie}) => {
         // });
         console.log(res.data);
         console.log(avatar.data);
-        return {storeData: res.data, avatarData: avatar.data, dotory: 0};
+      
+        return {storeData: res.data, avatarData: avatar.data, dotory: 80};
     } catch (error : any) {
         console.error(error);
         return { storeData: [], avatarData: null, dotory: 0};
     }
 });
 export default component$(() => {
-    const data = useShopLoader() as { value: ShopResponse };
+    const data = useShopLoader();
     const selectedItem = useSignal<ShopItem | null>(null);
     const showBuyModal = useSignal(false);
     return (
@@ -84,7 +95,7 @@ export default component$(() => {
               class="bg-diary-color hover:bg-diary-icon-hover md:w-full text-black px-4 py-2 rounded-3xl font-bold transition-all duration-200 flex items-center gap-2 z-10 relative" 
               onClick$={() => {showBuyModal.value = true}}>
               구매하기
-              <i class="bi bi-cart-fill text-3xl text-black"></i>
+              <i class="bi bi-cart text-3xl text-black"></i>
             </button>
           </div>
           }

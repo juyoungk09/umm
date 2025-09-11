@@ -45,39 +45,18 @@ interface Room {
     room_image_path: string;
 }
 export const useRoomLoader = routeLoader$(async ({cookie}) => {
+    const headers = {
+        Authorization: `Bearer ${cookie.get("access_token")?.value}`,
+    }
     try {
-        const myRoom = await axios.get("http://localhost:8000/api/room/layout", {
-            headers: {
-                Authorization: `Bearer ${cookie.get("access_token")?.value}`,
-            },
-        })
-        const myAvatar = await axios.get("http://localhost:8000/api/avatar", {
-            headers: {
-                Authorization: `Bearer ${cookie.get("access_token")?.value}`,
-            },
-        })
-        const roomType = await axios.get("http://localhost:8000/api/room/types", {
-            headers: {
-                Authorization: `Bearer ${cookie.get("access_token")?.value}`,
-            },
-        })
-        const furniture = await axios.get("http://localhost:8000/api/room/my", {
-            headers: {
-                Authorization: `Bearer ${cookie.get("access_token")?.value}`,
-            },
-        })
-        const avatarType = await axios.get("http://localhost:8000/api/avatar/options", {
-            headers: {
-                Authorization: `Bearer ${cookie.get("access_token")?.value}`,
-            },
-        })
-        const roomTypeData = roomType.data;
-        const avatar : Avatar = myAvatar.data;
-        const room : Room = myRoom.data;
-        const furnitureData = furniture.data;
-        const avatarTypeData = avatarType.data;
-        console.log(myRoom.data);
-        return {myData : {room: room, avatar: avatar}, selectionData: {roomType: roomTypeData, furniture: furnitureData, avatarType: avatarTypeData}};
+        const [myRoom, myAvatar, roomType, furniture, avatarType] = await Promise.all([
+            axios.get("http://localhost:8000/api/room/layout", { headers }),
+            axios.get("http://localhost:8000/api/avatar", { headers }),
+            axios.get("http://localhost:8000/api/room/types", { headers }),
+            axios.get("http://localhost:8000/api/room/my", { headers }),
+            axios.get("http://localhost:8000/api/avatar/options", { headers }),
+          ]);
+        return {myData : {room: myRoom.data, avatar: myAvatar.data}, selectionData: {roomType: roomType.data, furniture: furniture.data, avatarType: avatarType.data}};
     } catch (error : any) {
         console.error(error);
         return error.response?.data?.detail || 'Room not found';
@@ -85,8 +64,10 @@ export const useRoomLoader = routeLoader$(async ({cookie}) => {
 })
 export default component$(() => {
     const data = useRoomLoader();
-    const selectedFurniture = useSignal<Furniture[]>([]); // 유저 선택 가구
-    const selectedType = useSignal("furniture"); // 헤더에서 가구, 아바타, 배경 구분
+    const selectedFurnitures = useSignal<Array<Furniture & {x?: number, y?: number}>>([]);
+     
+    const selectedType = useSignal<"furniture" | "avatar" | "background">("furniture");
+    const editingPosition = useSignal<number | null>(null);
     const selectedRoomType = useSignal("room_1");
     const selectedAvatar = useSignal<SetAvatarType>({
         avatar_type: "",
@@ -100,99 +81,31 @@ export default component$(() => {
         selectedAvatar.value.bottom_clothe_type = data.value.myData.avatar.bottom_clothe_type.name;
 
     })
-    const deleteFurniture = $((selectedFurniture : Furniture) => {
-        const furnitureRes = axios.delete("http://localhost:8000/api/room/furniture", {
-            data: {
-                furniture_name: selectedFurniture.furniture_name,
-                x: selectedFurniture.x,
-                y: selectedFurniture.y,
-            },
-            headers: {
-                Authorization: `Bearer ${getCookie("access_token")}`,
-            },
-        })
-    })
-    // const getNewState = async () => {
-    //     const myRoom = await axios.get("http://localhost:8000/api/room/layout", {
-    //         headers: {
-    //             Authorization: `Bearer ${getCookie("access_token")}`,
-    //         },
-    //     })
-    //     const myAvatar = await axios.get("http://localhost:8000/api/avatar", {
-    //         headers: {
-    //             Authorization: `Bearer ${getCookie("access_token")}`,
-    //         },
-    //     })
-    //     const roomType = await axios.get("http://localhost:8000/api/room/types", {
-    //         headers: {
-    //             Authorization: `Bearer ${getCookie("access_token")}`,
-    //         },
-    //     })
-    //     const furniture = await axios.get("http://localhost:8000/api/room/my",  {
-    //         headers: {
-    //             Authorization: `Bearer ${getCookie("access_token")}`,
-    //         },
-    //     })
-    //     const avatarType = await axios.get("http://localhost:8000/api/avatar/options", {
-    //         headers: {
-    //             Authorization: `Bearer ${getCookie("access_token")}`,
-    //         },
-    //     })
-    //     const roomTypeData = roomType.data;
-    //     const avatar : Avatar = myAvatar.data.avatar;
-    //     const room : Room = myRoom.data;
-    //     const furnitureData = furniture.data;
-    //     const avatarTypeData = avatarType.data;
-    //     console.log(myRoom.data);
-    // }
-    const handleChange = $( async () => {
-        console.log("handleChange");
+    const deleteFurniture = $(async (selectedFurniture : Furniture) => {
         try {
-            // 배경 설정
-            console.log(selectedRoomType.value);
-            const roomRes = await axios.patch("http://localhost:8000/api/room/", 
-                {
-                    type: selectedRoomType.value
-                },
-                {
-                    headers: {
-                        Authorization: `Bearer ${getCookie("access_token")}`,
-                    },
-                }
-            );
-            const avatarRes = await axios.put("http://localhost:8000/api/avatar", {
-                
-                avatar_type: selectedAvatar.value.avatar_type,
-                top_clothe_type: selectedAvatar.value.top_clothe_type,
-                bottom_clothe_type: selectedAvatar.value.bottom_clothe_type,
-                },
-                {
-                headers: {
-                    Authorization: `Bearer ${getCookie("access_token")}`,
-                },
-                }
-            );
-            // for (let i = 0; i < selectedFurniture.value.length; i++) {
-            //     const furnitureRes = await axios.post("http://localhost:8000/api/room/furniture", {
-            //         furniture_name: selectedFurniture.value[i].furniture_name,
-            //         x: selectedFurniture.value[i].x,
-            //         y: selectedFurniture.value[i].y,
-            //     },
-            //     {
-            //         headers: {
-            //             Authorization: `Bearer ${getCookie("access_token")}`,
-            //         },
-            //     })
-            // }
-            // getNewState();
-            console.log(roomRes.data);   
-            console.log(avatarRes.data);   
-        } catch (error) {
-            console.log(error);
-        }
+        await axios.delete(`http://localhost:8000/api/room/furniture?x=${selectedFurniture.x}&y=${selectedFurniture.y}&furniture_name=${selectedFurniture.furniture_name}`, {headers: {Authorization: `Bearer ${getCookie("access_token")}`}});
+          selectedFurnitures.value = selectedFurnitures.value.filter((f : Furniture) => f.furniture_name !== selectedFurniture.furniture_name);
+        } catch (error : any) {console.error(error);}
     })
-    const handleCancel = $(() => {
-        console.log("handleCancel");
+    const addFurniture = $(async (selectedFurniture : Furniture) => {
+        try { await axios.post("http://localhost:8000/api/room/furniture", {furniture_name: selectedFurniture.furniture_name,x: selectedFurniture.x,y: selectedFurniture.y,},        { headers: {       Authorization: `Bearer ${getCookie("access_token")}`,},},)
+        } catch (error : any) {console.error(error);}
+    })
+    useTask$(({track}) => {
+        track(() => selectedFurnitures.value);
+        try {
+            for (let i = 0; i < selectedFurnitures.value.length; i++) {
+                if(data.value.myData.room.room.furniture.some((f : Furniture) => f.furniture_name === selectedFurnitures.value[i].furniture_name)) {deleteFurniture(selectedFurnitures.value[i]);}
+                else {   addFurniture(selectedFurnitures.value[i]);}
+            }
+        } catch (error : any) {console.error(error);}
+    })
+  
+    const handleChange = $( async () => {
+        try {
+            await axios.patch("http://localhost:8000/api/room/", {type: selectedRoomType.value}, {headers: {Authorization: `Bearer ${getCookie("access_token")}`}});
+            await axios.put("http://localhost:8000/api/avatar", {avatar_type: selectedAvatar.value.avatar_type,top_clothe_type: selectedAvatar.value.top_clothe_type,bottom_clothe_type: selectedAvatar.value.bottom_clothe_type,}, {headers: {Authorization: `Bearer ${getCookie("access_token")}`}});
+        } catch (error) {console.log(error);}
     })
     return (
         <div class="flex flex-col h-full p-4">
@@ -201,7 +114,7 @@ export default component$(() => {
                 {/* Room Preview */}
                 <div class="flex-1 bg-white rounded-xl border border-gray-200 p-4">
                     <div class="h-full flex items-center justify-center">
-                        <RoomGrid furniture={selectedFurniture} avatar={selectedAvatar}  roomType={selectedRoomType} />
+                        <RoomGrid furniture={selectedFurnitures} avatar={selectedAvatar}  roomType={selectedRoomType} />
                     </div>
                 </div>
             
@@ -251,12 +164,81 @@ export default component$(() => {
                     <div class="flex-1 overflow-y-auto p-4">
                         <div class="flex flex-col gap-3">
                         {selectedType.value === "furniture" ? (
-                            data.value.selectionData.furniture.map((furniture: Furniture) => (
-                            <div key={furniture.furniture_name} class={`flex items-center flex-col gap-2 rounded-t-lg` } onClick$={() => {if(selectedFurniture.value.includes(furniture)) selectedFurniture.value = selectedFurniture.value.filter((item: Furniture) => item !== furniture); else selectedFurniture.value.push(furniture);}}>
-                                <img src={`http://localhost:8000/${furniture.image_path}`} alt={furniture.furniture_name} style={{imageRendering: "pixelated"}} class={` object-contain w-24 h-24 ${selectedFurniture.value.includes(furniture) ? "border-[2px] border-[#FAD659]" : ""}`} />
-                                <span class="text-center font-bold rounded-b-lg w-24 h-12 bg-[#E5E2B6]">{furniture.furniture_name}</span>
-                              </div>
-                            )))
+                            data.value.selectionData.furniture.map((furniture: Furniture) => {
+                              const isSelected = selectedFurnitures.value.some(f => f.furniture_name === furniture.furniture_name);
+                              const selectedItem = selectedFurnitures.value.find(f => f.furniture_name === furniture.furniture_name);
+                              
+                              return (
+                                <div key={furniture.furniture_name} class="flex flex-col items-center gap-2">
+                                  <div 
+                                    class={`flex flex-col items-center gap-2 rounded-t-lg ${isSelected ? 'ring-2 ring-yellow-400' : ''}`}
+                                    onClick$={() => {
+                                      if (isSelected) {
+                                        selectedFurnitures.value = selectedFurnitures.value.filter(
+                                          item => item.furniture_name !== furniture.furniture_name
+                                        );
+                                      } else {
+                                        selectedFurnitures.value = [...selectedFurnitures.value, {
+                                          ...furniture,
+                                          x: 0,
+                                          y: 0
+                                        }];
+                                      }
+                                    }}
+                                  >
+                                    <img 
+                                      src={`http://localhost:8000/${furniture.image_path}`} 
+                                      alt={furniture.furniture_name} 
+                                      style={{imageRendering: "pixelated"}} 
+                                      class="object-contain w-24 h-24"
+                                    />
+                                    <span class="text-center font-bold rounded-b-lg w-24 h-12 bg-[#E5E2B6] flex items-center justify-center">
+                                      {furniture.furniture_name}
+                                    </span>
+                                  </div>
+                                  
+                                  {isSelected && (
+                                    <div class="flex gap-2 mt-1">
+                                      <input 
+                                        type="number" 
+                                        min="1" 
+                                        max="10" 
+                                        value={selectedItem?.x || ''}
+                                        onInput$={(e) => {
+                                          const value = (e.target as HTMLInputElement).value;
+                                          const index = selectedFurnitures.value.findIndex(f => f.furniture_name === furniture.furniture_name);
+                                          if (index !== -1) {
+                                            const updated = [...selectedFurnitures.value];
+                                            updated[index] = { ...updated[index], x: parseInt(value) || 0 };
+                                            selectedFurnitures.value = updated;
+                                          }
+                                        }}
+                                        class="w-12 px-1 text-center border rounded"
+                                        placeholder="X"
+                                      />
+                                      <input 
+                                        type="number" 
+                                        min="1" 
+                                        max="10"
+                                        value={selectedItem?.y || ''}
+                                        onInput$={(e) => {
+                                          const value = (e.target as HTMLInputElement).value;
+                                          const index = selectedFurnitures.value.findIndex(f => f.furniture_name === furniture.furniture_name);
+                                          if (index !== -1) {
+                                            const updated = [...selectedFurnitures.value];
+                                            updated[index] = { ...updated[index], y: parseInt(value) || 0 };
+                                            selectedFurnitures.value = updated;
+                                          }
+                                        }}
+                                        class="w-12 px-1 text-center border rounded"
+                                        placeholder="Y"
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+                            ))
                             :
                             selectedType.value === "avatar" ? (
                               <div class="flex flex-col gap-3 ">

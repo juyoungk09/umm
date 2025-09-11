@@ -5,7 +5,7 @@ import { getCookie } from "~/utils/cookie";
 export const BuyModal = component$(({ showBuyModal, item, mydotory, itemdotory}: {showBuyModal: Signal<boolean>, item: any, mydotory: number, itemdotory: number}) => {
     const handleBuy = $(async() => {
         try {
-            const res = await axios.post(`http://localhost:8000/api/store/${item.id}?product_name=${item.name}`, {
+            const res = await axios.post(`http://localhost:8000/api/store/0?product_name=${item.name}`, {
             }, {
                 headers: {
                     Authorization: `Bearer ${getCookie("access_token")}`,

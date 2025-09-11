@@ -74,7 +74,7 @@ export default component$(() => {
               </div>
              
             <div class="mt-8 flex flex-col gap-4">
-              <div class="flex gap-4 overflow-auto">
+              <div class="flex gap-4 overflow-auto border-t-[1px] border-b-[1px] border-text-default p-2">
               {diaryLoader.value.diary.images.map((image, index) => (
                 <img key={index} src={`http://localhost:8000/${image}`} alt={`일기 ${index + 1}`} class="max-w-full h-auto max-h-64" />
               ))}

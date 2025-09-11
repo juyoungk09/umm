@@ -1,4 +1,4 @@
-import { component$, useSignal, $, useTask$, useContext } from "@builder.io/qwik";
+import { component$, useSignal, $, useVisibleTask$, useContext } from "@builder.io/qwik";
 import type { DocumentHead } from "@builder.io/qwik-city";
 import { useNavigate, useLocation, Link, routeLoader$ } from "@builder.io/qwik-city";
 import axios from "axios";
@@ -7,7 +7,7 @@ export const useDiaryLoader = routeLoader$( async ({cookie, params}) => {
     try {
       const userid = await axios.get(`http://localhost:8000/api/user/profile/${params.username}`);
       console.log(userid.data.id + "<- 이건 아이디");
-        const res = await axios.get(`http://localhost:8000/api/diary/w/{user_id}?target_user_id=${userid.data.id}&skip=0&limit=6`, {
+        const res = await axios.get(`http://localhost:8000/api/diary/w/${userid.data.id}?skip=0&limit=6`, {
             headers: {
                 Authorization: `Bearer ${cookie.get("access_token")?.value}`,
             },
@@ -25,7 +25,7 @@ export default component$(() => {
   const entryLoader = useDiaryLoader();
   const entries = useSignal<DiaryEntry[]>([]);
   const filteredEntries = useSignal<DiaryEntry[]>([]);
-  useTask$(() => {
+  useVisibleTask$(() => {
     console.log( entryLoader.value.user);
     entries.value = entryLoader.value.diaries as DiaryEntry[];
     filteredEntries.value = entries.value;
@@ -39,21 +39,21 @@ export default component$(() => {
   });
   const handleMonthSelect = $((month : number) => {
     selectedMonth.value = month; 
+    console.log(selectedMonth.value);
     filteredEntries.value = entries.value.filter((entry) => {
       const entryMonth = new Date(entry.created_at).getMonth() + 1;
       return entryMonth === selectedMonth.value;
     });
     console.log(filteredEntries.value);
-    console.log("<->" + selectedMonth.value);
     showMonth.value = false;
   }); 
   
   const handleSearch = $(() => {
     if(searchQuery.value === '') {
-      filteredEntries.value = entries.value;
+      filteredEntries.value = [...entries.value];
     }
     else {
-      filteredEntries.value = entries.value.filter((entry) => entry.title.includes(searchQuery.value));
+      filteredEntries.value = [...entries.value.filter((entry) => entry.title.includes(searchQuery.value))];
     }
     console.log(filteredEntries.value);
   });

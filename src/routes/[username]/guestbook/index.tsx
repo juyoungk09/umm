@@ -1,4 +1,4 @@
-import { component$, useSignal, $, useTask$} from "@builder.io/qwik";
+import { component$, useSignal, $, useVisibleTask$} from "@builder.io/qwik";
 import type { DocumentHead } from "@builder.io/qwik-city";
 import { routeLoader$, useLocation } from "@builder.io/qwik-city";
 import { getCookie } from "~/utils/cookie";
@@ -70,18 +70,25 @@ export default component$(() => {
   const selectedMessage = useSignal<GuestbookContent>({} as GuestbookContent);
   const updatedMessage = useSignal('');
   const refreshMessages = $(async () => {
+    try {
     const res = await axios.get<GuestbookContent[]>(`http://localhost:8000/api/guestbook/${loaderData.value.targetUser.id}`);
     messages.value = res.data;
+    console.log(messages.value + " loader");
+    } catch (error) {
+        
+      console.log("방명록 가져오기 실패" +loaderData.value.targetUser.id);
+    }
   });
-  useTask$(() => {
+  useVisibleTask$(() => {
     console.log("useTask");
     refreshMessages();
-    messages.value = loaderData.value.messages;
+
   });
-  const handleSubmit = $(() => {
+  const handleSubmit = $(async () => {
     if (!newMessage.value.trim()) return;
     try {
-      axios.post(`http://localhost:8000/api/guestbook/`, {
+      console.log(newMessage.value);
+      await axios.post(`http://localhost:8000/api/guestbook`, {
         content: newMessage.value,
         target_user_id: loaderData.value.targetUser.id,
       }, {
@@ -96,16 +103,20 @@ export default component$(() => {
     }
     newMessage.value = '';
   });
-  const handleEdit = $(() => {
+  const handleEdit = $(async () => {
+    console.log("수정 요청 보내기");
+    if (!updatedMessage.value.trim()) {
+      console.log("수정 내용이 없습니다.");
+      return;
+    }
     try {
-      axios.put(`http://localhost:8000/api/guestbook/${selectedMessage.value.id}`, {
+      await axios.put(`http://localhost:8000/api/guestbook/${selectedMessage.value.id}`, {
         content: updatedMessage.value,
       }, {
         headers: {
           Authorization: `Bearer ${getCookie("access_token")}`,
         },
       }); 
-      
       refreshMessages();
     } catch (error) {
       console.error(error);
@@ -154,9 +165,11 @@ export default component$(() => {
             </div>
           }
           {showUpdateModal.value && msg.id === selectedMessage.value.id && (
-        <div
+        <form
           class="absolute z-50 bg-white right-0 top-0 p-2 rounded-xl focus:outline-none w-full min-w-[220px]"
-          onClick$={(e) => e.stopPropagation()} /* 외부 클릭으로 닫히는 건 부모가 처리하게 둘 수 있음 */
+          // onClick$={(e) => e.stopPropagation()} /* 외부 클릭으로 닫히는 건 부모가 처리하게 둘 수 있음 */
+          preventdefault:submit
+          onSubmit$={handleEdit}
         >
         <div class="flex mt-2 justify-between">
           <p>수정할 내용을 입력해주세요.</p>
@@ -164,7 +177,7 @@ export default component$(() => {
           <button class="btn-cancel text-button-color-1 border-black" onClick$={() => showUpdateModal.value = false}>
             <i class="bi bi-x"></i>
           </button>
-          <button class="btn-save text-diary-color border-black" onClick$={handleEdit}>
+          <button class="btn-save text-diary-color border-black">
             <i class="bi bi-check"></i>
           </button>
           </div>
@@ -174,7 +187,7 @@ export default component$(() => {
             onInput$={(ev: any) => (updatedMessage.value = ev.target.value)}
             class="w-full p-2 border border-input-border-color rounded-xl"
           />
-        </div>
+        </form>
       )}
         </div>
       ))}
@@ -191,7 +204,7 @@ export default component$(() => {
       {/* <button class="absolute right-12 w-6 h-6 top-1/2 rounded-full bg-gray-500 p-0.5 transform -translate-x-1/2 -translate-y-1/2 text-center">
         <i class="bi bi-images text-white text-center"></i>
       </button> */}
-      <button  onclick$={handleSubmit} class="absolute right-4 w-6 h-6 top-1/2 rounded-full bg-gray-500 p-0.5 transform -translate-x-1/2 -translate-y-1/2 text-center">
+      <button class="absolute right-4 w-6 h-6 top-1/2 rounded-full bg-gray-500 p-0.5 transform -translate-x-1/2 -translate-y-1/2 text-center">
         <i class="bi bi-send text-white text-center"></i>
       </button>
       </form>

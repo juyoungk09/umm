@@ -5,7 +5,7 @@ import { DocumentHead } from "@builder.io/qwik-city";
 import { useLocation } from "@builder.io/qwik-city";
 import axios from "axios";
 import { routeLoader$ } from "@builder.io/qwik-city";
-export const onRequest: RequestHandler = async ({ cookie, params, sharedMap}) => { 
+export const onGet: RequestHandler = async ({ cookie, params, sharedMap}) => { 
 
     console.log(params.username + "의 상점 페이지로 들어옴");
 
@@ -15,7 +15,7 @@ export const onRequest: RequestHandler = async ({ cookie, params, sharedMap}) =>
                 Authorization: `Bearer ${cookie.get("access_token")?.value}`,
             },
         });
-        sharedMap.set("dotory", res.data ?? 0);
+        sharedMap.set("dotory", res.data.dotory ?? 0);
         console.log(res.data ?? "no data");
         } catch (error) {
         console.log(error);
@@ -29,8 +29,8 @@ export default component$(() => {
     const location = useLocation();
     const dotory = useDotory();
 
-    console.log(location.url.pathname);
-    console.log("/"+location.params.username+"/store");
+    // console.log(location.url.pathname);
+    // console.log(location.params.username+"/store");
     return (
         <div class="w-full h-full flex flex-col">
             <div class="flex justify-center flex-col gap-4 p-2 items-center w-full">
@@ -40,8 +40,6 @@ export default component$(() => {
                     <Link href={`/${location.params.username}/room`} class={`${location.url.pathname === `/${location.params.username}/room` ? "bg-[#FAD659]" : "bg-white"}  text-gray-800 px-4 py-2 rounded-lg font-medium`}>방</Link>
                 </div>
                 <div class="flex md:flex-row flex-col">
-                {/* <div class="w-12 h-12 bg-[#33231A] [clip-path:polygon(20%_0,100%_0,80%_100%,20%_100%,0_80%,0_20%)]">
-                </div> */}
                     <div class="ml-auto bg-[#CC8A6A] text-default px-4 py-2 rounded-lg font-medium">도토리: {dotory.value}</div>
                 </div>
             </div> 

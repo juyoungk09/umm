@@ -16,7 +16,7 @@ export default component$(({ furniture, avatar, roomType }: { furniture: Signal<
     top_clothe_type: "",
     bottom_clothe_type: ""
   });
- 
+  const furnitureItems = useSignal<FurnitureItem[]>([]);
   useVisibleTask$(({ track }) => {
     track(() => avatar.value);
     console.log(avatar.value);
@@ -25,43 +25,44 @@ export default component$(({ furniture, avatar, roomType }: { furniture: Signal<
     avatar_type: typechecker(avatar.value.avatar_type),
     top_clothe_type: typechecker(avatar.value.top_clothe_type),
     bottom_clothe_type: typechecker(avatar.value.bottom_clothe_type),
-  };
+    };
+    furnitureItems.value = [furniture.value];
   console.log(checkedAvatar.value);
   })
-  const furnitureItems = useSignal<FurnitureItem[]>([
-    { 
-      name: '큰 식물1', 
-      image_path: 'public/funiture/큰 식물.png',
-      x: 1,
-      y: 1
-    },
-    { 
-      name: '녹색 침대1', 
-      image_path: 'public/funiture/녹색 침대-90.png',
-      x: 3,
-      y: 3
-    },
-    { 
-      name: '쓰레기통열림1', 
-      image_path: 'public/funiture/쓰레기통열림.png',
-      x: 5,
-      y: 5
-    },
-    { 
-      name: '어항1', 
-      image_path: 'public/funiture/어항-0.png',
-      x: 7,
-      y: 7
-    }
-  ]);
+  // const furnitureItems = useSignal<FurnitureItem[]>([
+  //   { 
+  //     name: '큰 식물1', 
+  //     image_path: 'public/funiture/큰 식물.png',
+  //     x: 1,
+  //     y: 1
+  //   },
+  //   { 
+  //     name: '녹색 침대1', 
+  //     image_path: 'public/funiture/녹색 침대-90.png',
+  //     x: 3,
+  //     y: 3
+  //   },
+  //   { 
+  //     name: '쓰레기통열림1', 
+  //     image_path: 'public/funiture/쓰레기통열림.png',
+  //     x: 5,
+  //     y: 5
+  //   },
+  //   { 
+  //     name: '어항2', 
+  //     image_path: 'public/funiture/어항-0.png',
+  //     x: 7,
+  //     y: 7
+  //   }
+  // ]);
 
   // 현재 드래그 중인 가구
-  const draggedItem = useSignal<FurnitureItem | null>(null);
-  // 드래그 시작 시 호출
-  const handleDragStart = $((item: FurnitureItem, e: Event) => {
-    e.preventDefault();
-    draggedItem.value = item;
-  });
+  // const draggedItem = useSignal<FurnitureItem | null>(null);
+  // // 드래그 시작 시 호출
+  // const handleDragStart = $((item: FurnitureItem, e: Event) => {
+  //   e.preventDefault();
+  //   draggedItem.value = item;
+  // });
   
   // 드래그 오버 시 기본 동작 방지
   const handleDragOver = $((e: Event) => {
@@ -72,29 +73,35 @@ export default component$(({ furniture, avatar, roomType }: { furniture: Signal<
   const handleCellClick = $((x: number, y: number, e: Event) => {
     e.preventDefault();
     console.log(`Cell clicked: (${x}, ${y})`);
+    furnitureItems.value = furnitureItems.value.map(item => 
+      item.name === furniture.value?.name
+        ? { ...item, x: x, y: y }
+        : item
+    );
+    // draggedItem.value = null;
   });
 
   // 드롭 시 호출
-  const handleDrop = $((cellX: number, cellY: number, e: Event) => {
-    e.preventDefault();
-    if (!draggedItem.value) return;
+  // const handleDrop = $((cellX: number, cellY: number, e: Event) => {
+  //   e.preventDefault();
+  //   if (!draggedItem.value) return;
 
-    // 이미 해당 위치에 다른 가구가 있는지 확인
-    const isOccupied = furnitureItems.value.some(
-      item => item.x === cellX && item.y === cellY
-    );
+  //   // 이미 해당 위치에 다른 가구가 있는지 확인
+  //   const isOccupied = furnitureItems.value.some(
+  //     item => item.x === cellX && item.y === cellY
+  //   );
 
-    if (!isOccupied) {
-      // 가구 위치 업데이트
-      furnitureItems.value = furnitureItems.value.map(item => 
-        item.name === draggedItem.value?.name
-          ? { ...item, x: cellX, y: cellY }
-          : item
-      );
-    }
+  //   if (!isOccupied) {
+  //     // 가구 위치 업데이트
+  //     furnitureItems.value = furnitureItems.value.map(item => 
+  //       item.name === draggedItem.value?.name
+  //         ? { ...item, x: cellX, y: cellY }
+  //         : item
+  //     );
+  //   }
     
-    draggedItem.value = null;
-  });
+  //   draggedItem.value = null;
+  // });
 
 
   // 10x10 그리드 셀 생성
@@ -125,40 +132,21 @@ export default component$(({ furniture, avatar, roomType }: { furniture: Signal<
       />
       
       {/* Grid overlay */}
-      <div class="grid-overlay">
+      <div class="grid-overlay ">
         {gridCells.map((cell) => (
           <div 
             key={`${cell.x}-${cell.y}`} 
             class="grid-cell"
-            style={{
-              gridColumn: cell.x,
-              gridRow: cell.y,
-              position: 'relative',
-              width: '64px',
-              height: '64px',
-              // border: '1px dashed rgba(255, 255, 255, 0.1)',
-              cursor: 'pointer',
-              backgroundColor: cell.furniture ? 'rgba(0, 0, 0, 0.2)' : 'transparent'
-            }}
-            onDragOver$={handleDragOver}
-            onDrop$={ e => handleDrop(cell.x, cell.y, e)}
+            // onDragOver$={handleDragOver}
+            // onDrop$={ e => handleDrop(cell.x, cell.y, e)}
             onClick$={ e => handleCellClick(cell.x, cell.y, e)}
           >
             {cell.furniture && (
               <img 
                 src={`http://localhost:8000/${cell.furniture.src}`} 
                 alt={cell.furniture.name}
-                draggable
-                onDragStart$={ e => handleDragStart(furnitureItems.value.find(f => f.name === cell.furniture?.name)!, e)}
-                style={{
-                  position: 'absolute',
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                  imageRendering: 'pixelated',
-                  cursor: 'move',
-                  zIndex: 10
-                }}
+                // draggable
+                // onDragStart$={ e => handleDragStart(furnitureItems.value.find(f => f.name === cell.furniture?.name)!, e)}
               />
             )}
           </div>
@@ -198,17 +186,6 @@ const STYLES = `
   object-fit: cover;
 }
 
-.grid-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  grid-template-rows: repeat(10, 1fr);
-  pointer-events: auto;
-}
 
 .avatar-wrapper {
   position: absolute;
@@ -257,7 +234,7 @@ const STYLES = `
   grid-template-columns: repeat(10, 1fr);
   grid-template-rows: repeat(10, 1fr);
   z-index: 2;
-  pointer-events: none;
+  
 }
 
 .grid-overlay div {
@@ -287,7 +264,18 @@ const STYLES = `
   transform: translate(-50%, -50%);
   z-index: 99;
 }
-
+.grid-overlay div#oneone>img {
+      width: 70px;
+      image-rendering: pixelated;
+      position: absolute;
+      bottom: 0;
+    }
+.grid-overlay div#twoone>img {
+  width: 140px;
+  image-rendering: pixelated;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
 .avatar-wrapper img {
   position: absolute;
   top: 0;

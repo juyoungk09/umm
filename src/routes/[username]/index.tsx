@@ -1,10 +1,10 @@
 import { component$, useContext, useVisibleTask$ } from "@builder.io/qwik";
 import { type DocumentHead, routeLoader$, Link, useLocation } from "@builder.io/qwik-city";
 import axios from "axios";
-import RoomGrid from "~/components/room/RoomGrid";
-import { useContextProvider, useSignal, $ } from "@builder.io/qwik";
+import { useSignal, $ } from "@builder.io/qwik";
 import { AppStateContext } from "~/utils/context";
 import { getCookie } from "~/utils/cookie";
+import ShowRoomGrid from "~/components/room/ShowRoomGrid";
 interface FriendRequest {
     id: number;
     user_id: number;
@@ -13,42 +13,50 @@ interface FriendRequest {
     status: string;
     created_at: string;
 }
-
+interface User {
+    id: number;
+    username: string;
+    email: string;
+    created_at: string;
+    profile_image_path: string;
+    is_active: boolean;
+}
 export const useDataLoader = routeLoader$(async ({params, cookie}) => {
+  const headers = {
+    Authorization: `Bearer ${cookie.get("access_token")?.value}`,
+  }
   try { 
     // console.log(cookie.get("access_token")?.value + "이것은 토큰");
-  const userid = await axios.get(`http://localhost:8000/api/user/profile/${params.username}`);
   // console.log(userid.data.id + "<- 이것은 아이디");
-  const res = await axios.get(`http://localhost:8000/api/diary/w/{userid.data.id}?target_user_id=${userid.data.id}&skip=0&limit=6`, {
-      headers: {
-        Authorization: `Bearer ${cookie.get("access_token")?.value}`,
-      },
-    });
-    const friendRequest = await axios.get(`http://localhost:8000/api/friendship/pending`, {
-      headers: {
-        Authorization: `Bearer ${cookie.get("access_token")?.value}`,
-      },
-    });
-    const room = await axios.get(`http://localhost:8000/api/room/layout`, {
-      headers: {
-        Authorization: `Bearer ${cookie.get("access_token")?.value}`,
-      },
-    });
-    const avatar = await axios.get(`http://localhost:8000/api/avatar`, {
-      headers: {
-        Authorization: `Bearer ${cookie.get("access_token")?.value}`,
-      },
-    });
+
+  const user = await axios.get<User>(`http://localhost:8000/api/user/profile/${params.username}`);
+    const [room, avatar, friendRequest, diaries] = await Promise.all([
+      axios.get(`http://localhost:8000/api/room/layout/${user.data.id}`, { headers }),
+      axios.get(`http://localhost:8000/api/avatar/${user.data.id}`, { headers }),
+      axios.get(`http://localhost:8000/api/friendship/pending`, { headers }),
+      axios.get(`http://localhost:8000/api/diary/w/${user.data.id}?skip=0&limit=6`, {
+        headers: {
+          Authorization: `Bearer ${cookie.get("access_token")?.value}`,
+        },
+      }),
+    ]);
+    
+    // const avatar = await axios.get(`http://localhost:8000/api/avatar/${userid.data.id}`, {
+    //   headers: {
+    //     Authorization: `Bearer ${cookie.get("access_token")?.value}`,
+    //   },
+    // });
   // console.log(res.data+ "다이어리 데이터 불러오기");
   // console.log("??/" + res.data.diaries);
-  return {diaries: res.data, friendRequest: friendRequest.data as FriendRequest[], userdata: {room: room.data, avatar: avatar.data} };
+  return {diaries: diaries.data, friendRequest: friendRequest.data as FriendRequest[], userdata: {room: room.data, avatar: avatar.data} };
 } catch (error : any) {
-  console.error(error);
+  console.error("에러 : " + error.config.url);
   return {diaries: [], friendRequest: [] as FriendRequest[], userdata: {room: [], avatar: [] } };
 }
 });
 export default component$(() => {
     const data = useDataLoader();
+    console.log(data.value.userdata.avatar);
     const showMyFriendsRequest = useSignal<boolean>(false);
     const userData = useContext(AppStateContext);
     const selectedRoom = useSignal({});
@@ -90,6 +98,11 @@ export default component$(() => {
           <div>
             <div class="flex flex-col lg:flex-row gap-8">
               {/* <RoomGrid furniture={data.value.room} avatar={data.value.avatar} roomType={data.value.roomType} />   */}
+              <ShowRoomGrid
+  roomSrc={data.value.userdata.room.room.room_type}
+  furnitures={data.value.userdata.room.furniture}
+  avatars={data.value.userdata.avatar}
+/>
               <section class="mb-6 flex flex-col justify-between gap-8">
                 <div class="flex-1">
                   <h2 class="text-xl w-full pl-3 pb-1 font-bold border-b-2 border-[#4b3c28] inline-block mb-2">Update</h2>
